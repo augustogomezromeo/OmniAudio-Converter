@@ -4,6 +4,7 @@
 
 Open-source tool to convert YouTube links or local media files into custom audio formats (MP3, M4A, M4B, etc.) with full bitrate (kbps) and sample rate (Hz) control.
 
+[![CI](https://github.com/augustogomezromeo/OmniAudio-Converter/actions/workflows/ci.yml/badge.svg)](https://github.com/augustogomezromeo/OmniAudio-Converter/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Status: in development](https://img.shields.io/badge/status-in%20development-orange)
 ![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey)
@@ -114,16 +115,27 @@ The `core` package knows nothing about the interface. The CLI and the GUI both c
 
 ## Development
 
-You need [uv](https://docs.astral.sh/uv/) and Git. Setup instructions will be added once the project scaffold exists (see [roadmap](docs/ROADMAP.md), phase 1):
+Requirements: [uv](https://docs.astral.sh/uv/) and Git. uv installs the right Python version for you (3.11 or newer).
 
 ```bash
 git clone https://github.com/augustogomezromeo/OmniAudio-Converter.git
 cd OmniAudio-Converter
-uv sync               # create the virtualenv and install dependencies
-uv run omniaudio --help
-uv run pytest         # tests
-uv run ruff check .   # lint
+uv sync                         # create .venv and install the project + dev tools
+uv run pre-commit install       # run lint/format/type checks on every commit
+uv run omniaudio --help         # run the CLI from source
 ```
+
+| Task | Command |
+|---|---|
+| Tests | `uv run pytest` |
+| Tests with coverage | `uv run pytest --cov` |
+| Lint | `uv run ruff check .` |
+| Format | `uv run ruff format .` |
+| Type-check (strict) | `uv run mypy` |
+| All pre-commit hooks | `uv run pre-commit run --all-files` |
+| Build wheel + sdist | `uv build` |
+
+CI runs lint, type-check and tests on Linux, Windows and macOS for every pull request. `omniaudio.core` must never import from the CLI or the GUI, and a test enforces this.
 
 ## Contributing
 

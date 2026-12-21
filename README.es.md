@@ -4,6 +4,7 @@
 
 Herramienta open-source para convertir links de YouTube o archivos multimedia locales a formatos de audio a medida (MP3, M4A, M4B, etc.), con control total del bitrate (kbps) y del sample rate (Hz).
 
+[![CI](https://github.com/augustogomezromeo/OmniAudio-Converter/actions/workflows/ci.yml/badge.svg)](https://github.com/augustogomezromeo/OmniAudio-Converter/actions/workflows/ci.yml)
 [![Licencia: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Estado: en desarrollo](https://img.shields.io/badge/status-in%20development-orange)
 ![Plataformas](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey)
@@ -114,16 +115,27 @@ El paquete `core` no sabe nada de la interfaz. La CLI y la GUI llaman al mismo p
 
 ## Desarrollo
 
-Necesitás [uv](https://docs.astral.sh/uv/) y Git. Las instrucciones de setup se van a agregar cuando exista la estructura del proyecto (ver [roadmap](docs/ROADMAP.md), fase 1):
+Requisitos: [uv](https://docs.astral.sh/uv/) y Git. uv instala solo la versión de Python que hace falta (3.11 o más nueva).
 
 ```bash
 git clone https://github.com/augustogomezromeo/OmniAudio-Converter.git
 cd OmniAudio-Converter
-uv sync               # crea el virtualenv e instala dependencias
-uv run omniaudio --help
-uv run pytest         # tests
-uv run ruff check .   # lint
+uv sync                         # crea .venv e instala el proyecto y las herramientas de desarrollo
+uv run pre-commit install       # corre lint, formato y chequeo de tipos en cada commit
+uv run omniaudio --help         # corre la CLI desde el código fuente
 ```
+
+| Tarea | Comando |
+|---|---|
+| Tests | `uv run pytest` |
+| Tests con cobertura | `uv run pytest --cov` |
+| Lint | `uv run ruff check .` |
+| Formato | `uv run ruff format .` |
+| Chequeo de tipos (estricto) | `uv run mypy` |
+| Todos los hooks de pre-commit | `uv run pre-commit run --all-files` |
+| Construir wheel y sdist | `uv build` |
+
+El CI corre lint, chequeo de tipos y tests en Linux, Windows y macOS en cada pull request. `omniaudio.core` nunca puede importar nada de la CLI ni de la GUI, y hay un test que lo controla.
 
 ## Cómo contribuir
 

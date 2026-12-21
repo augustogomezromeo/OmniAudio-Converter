@@ -1,0 +1,99 @@
+[project]
+name = "omniaudio-converter"
+dynamic = ["version"]
+description = "Convert YouTube links or local media files to audio (MP3, M4A, M4B, Opus, FLAC…) with full bitrate and sample-rate control."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Augusto Gomez Romeo" }]
+requires-python = ">=3.11"
+keywords = ["audio", "converter", "youtube", "ffmpeg", "yt-dlp", "mp3", "m4b", "audiobook"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Multimedia :: Sound/Audio :: Conversion",
+    "Typing :: Typed",
+]
+dependencies = [
+    "typer>=0.29",
+    "rich>=15.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/augustogomezromeo/OmniAudio-Converter"
+Repository = "https://github.com/augustogomezromeo/OmniAudio-Converter"
+Issues = "https://github.com/augustogomezromeo/OmniAudio-Converter/issues"
+
+[project.scripts]
+omniaudio = "omniaudio.cli.app:main"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5",
+    "pre-commit>=4.7",
+    "pytest>=9.2",
+    "pytest-cov>=7.1",
+    "ruff>=0.17.8",
+]
+
+[build-system]
+requires = ["hatchling>=1.33"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/omniaudio/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/omniaudio"]
+
+# ─── Ruff ───
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes
+    "I",       # isort
+    "B",       # bugbear
+    "UP",      # pyupgrade
+    "SIM",     # simplify
+    "N",       # pep8-naming
+    "PTH",     # prefer pathlib
+    "RUF",     # ruff-specific
+    "S",       # bandit (security: subprocess usage matters here)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]  # assert is fine in tests
+
+# ─── mypy ───
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src", "tests"]
+
+# ─── pytest ───
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+
+[tool.coverage.run]
+source = ["omniaudio"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["if __name__ == .__main__.:"]
