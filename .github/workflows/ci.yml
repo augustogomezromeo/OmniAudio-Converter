@@ -81,10 +81,11 @@ jobs:
         if: runner.os != 'macOS'
         run: uv run omniaudio ffmpeg install
 
-      # macOS has no managed build yet (planned for the release phase): use Homebrew's.
-      - name: Install FFmpeg (Homebrew)
+      # macOS has no managed build yet (planned for the release phase). Homebrew's plain
+      # `ffmpeg` lacks Vorbis/SoX; `ffmpeg-full` (keg-only) has them and OmniAudio finds it.
+      - name: Install FFmpeg (Homebrew ffmpeg-full)
         if: runner.os == 'macOS'
-        run: command -v ffmpeg || brew install ffmpeg
+        run: brew install ffmpeg-full
 
       - name: Show FFmpeg
         run: uv run omniaudio ffmpeg info

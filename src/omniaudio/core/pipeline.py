@@ -4,7 +4,7 @@ import time
 
 from omniaudio.core.errors import FFmpegNotFoundError
 from omniaudio.core.events import CancelToken, EventCallback, ProgressEvent, Stage, ignore_events
-from omniaudio.core.ffmpeg_locator import FFmpegTools, locate
+from omniaudio.core.ffmpeg_locator import FFmpegTools, install_hint, locate
 from omniaudio.core.models import ConversionPlan, ConversionRequest, ConversionResult, Mode
 from omniaudio.core.planner import plan_conversion
 from omniaudio.core.probe import probe
@@ -26,8 +26,7 @@ def prepare(
     if plan.encoder is not None and plan.encoder not in tools.encoders:
         raise FFmpegNotFoundError(
             f"The FFmpeg in use ({tools.ffmpeg}) has no {plan.encoder} encoder, "
-            f"which {plan.format.name} needs. Run `omniaudio ffmpeg install` to get a "
-            "complete build."
+            f"which {plan.format.name} needs. {install_hint()}"
         )
     return plan
 

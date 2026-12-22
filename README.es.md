@@ -113,7 +113,7 @@ OmniAudio necesita FFmpeg y lo busca en este orden:
 1. La variable de entorno `OMNIAUDIO_FFMPEG` (ruta a un binario `ffmpeg`; `ffprobe` tiene que estar al lado, o se indica con `OMNIAUDIO_FFPROBE`).
 2. La copia incluida en los ejecutables independientes (planificado).
 3. El **build administrado** que OmniAudio descarga en tu carpeta de datos de usuario. En **Linux y Windows** se descarga solo la primera vez que convertís algo (unos 60 MB en Linux y 180 MB en Windows), o cuando quieras con `omniaudio ffmpeg install`. Es un build LGPL de [BtbN](https://github.com/BtbN/FFmpeg-Builds) con versión fija, verificado con su checksum SHA-256.
-4. `ffmpeg` en tu `PATH`. En **macOS**, por ahora, esta es la opción: `brew install ffmpeg`.
+4. `ffmpeg` en tu `PATH`. En **macOS**, por ahora, esta es la opción: corré `brew install ffmpeg-full` (OmniAudio lo encuentra solo). La fórmula `ffmpeg` común de Homebrew también sirve, pero no trae el encoder de Vorbis, así que no vas a poder generar `ogg`.
 
 `omniaudio ffmpeg info` muestra qué FFmpeg se está usando y si tiene todos los encoders necesarios.
 

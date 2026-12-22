@@ -206,7 +206,27 @@ def _managed() -> FFmpegTools | None:
     return _pair_in(managed_dir(), "managed")
 
 
+# Homebrew's plain `ffmpeg` formula lacks Vorbis and SoX; `ffmpeg-full` has them but is
+# keg-only (not linked into PATH), so look for it explicitly.
+HOMEBREW_FULL_DIRS = (
+    Path("/opt/homebrew/opt/ffmpeg-full/bin"),  # Apple Silicon
+    Path("/usr/local/opt/ffmpeg-full/bin"),  # Intel
+)
+
+
+def install_hint() -> str:
+    """How to get a complete FFmpeg on this platform."""
+    if sys.platform == "darwin":
+        return "Install a complete FFmpeg with Homebrew: `brew install ffmpeg-full`."
+    return "Run `omniaudio ffmpeg install` to get a complete FFmpeg build."
+
+
 def _system() -> FFmpegTools | None:
+    if sys.platform == "darwin":
+        for directory in HOMEBREW_FULL_DIRS:
+            tools = _pair_in(directory, "system")
+            if tools:
+                return tools
     ffmpeg = shutil.which("ffmpeg")
     ffprobe = shutil.which("ffprobe")
     if ffmpeg and ffprobe:
@@ -232,14 +252,9 @@ def locate(*, install: bool = True, on_event: EventCallback = ignore_events) -> 
     if tools:
         return tools
 
-    hint = (
-        "On macOS install it with Homebrew: `brew install ffmpeg`."
-        if sys.platform == "darwin"
-        else "Run `omniaudio ffmpeg install`, or install FFmpeg with your package manager."
-    )
     detail = f" Automatic install failed: {install_error}." if install_error else ""
     raise FFmpegNotFoundError(
-        f"FFmpeg was not found.{detail} {hint} "
+        f"FFmpeg was not found.{detail} {install_hint()} "
         f"You can also point {ENV_FFMPEG} to an existing ffmpeg binary."
     )
 

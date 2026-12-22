@@ -1,5 +1,7 @@
 """Entry point of the ``omniaudio`` command."""
 
+import io
+import sys
 from pathlib import Path
 from typing import Annotated
 
@@ -9,7 +11,7 @@ from rich.table import Table
 
 from omniaudio import __version__
 from omniaudio.cli.parsing import looks_like_url, parse_bitrate, parse_sample_rate
-from omniaudio.cli.progress import RichReporter
+from omniaudio.cli.progress import RichReporter, ok_mark
 from omniaudio.core import ffmpeg_locator, pipeline
 from omniaudio.core.errors import ConversionCancelledError, OmniAudioError
 from omniaudio.core.events import CancelToken
@@ -159,7 +161,7 @@ def convert(
     if result.duration and result.elapsed > 0:
         speed = f", {result.duration / result.elapsed:.0f}x realtime"
     console.print(
-        f"[bold green]✓[/] {result.output_path} "
+        f"[bold green]{ok_mark(console)}[/] {result.output_path} "
         f"[dim]({_describe(plan)} in {result.elapsed:.1f} s{speed})[/]",
         highlight=False,
     )
@@ -229,9 +231,20 @@ def ffmpeg_install(
             tools = ffmpeg_locator.install_managed(force=force, on_event=reporter)
         except OmniAudioError as exc:
             raise _fail(str(exc)) from None
-    console.print(f"[bold green]✓[/] FFmpeg {tools.version} ready at {tools.ffmpeg.parent}")
+    console.print(
+        f"[bold green]{ok_mark(console)}[/] FFmpeg {tools.version} ready at {tools.ffmpeg.parent}"
+    )
+
+
+def _never_crash_on_encoding() -> None:
+    """On consoles that are not UTF-8 (e.g. cp1252 on Windows with Python < 3.15),
+    replace characters the console can't show instead of crashing."""
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(errors="replace")
 
 
 def main() -> None:
     """Run the CLI (console-script entry point)."""
+    _never_crash_on_encoding()
     app()

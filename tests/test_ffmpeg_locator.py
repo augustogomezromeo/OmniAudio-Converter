@@ -60,6 +60,20 @@ def test_system_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
     assert tools.ffmpeg == Path("/usr/bin/ffmpeg")
 
 
+def test_macos_prefers_homebrew_ffmpeg_full(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    keg = tmp_path / "opt" / "ffmpeg-full" / "bin"
+    _touch_pair(keg)
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(loc, "HOMEBREW_FULL_DIRS", (tmp_path / "missing", keg))
+    monkeypatch.setattr(shutil, "which", lambda name: f"/opt/homebrew/bin/{name}")
+    tools = loc.locate(install=False)
+    assert tools.source == "system"
+    assert tools.ffmpeg.parent == keg
+    assert "ffmpeg-full" in loc.install_hint()
+
+
 def test_nothing_found(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(FFmpegNotFoundError, match="FFmpeg was not found"):
         loc.locate(install=False)

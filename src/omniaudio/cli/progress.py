@@ -18,6 +18,15 @@ from rich.progress import (
 from omniaudio.core.events import ProgressEvent, Stage
 
 
+def supports_unicode(console: Console) -> bool:
+    """Whether the console can print non-ASCII symbols (legacy Windows consoles can't)."""
+    return console.encoding.lower().replace("-", "").replace("_", "") in {"utf8", "utf16"}
+
+
+def ok_mark(console: Console) -> str:
+    return "✓" if supports_unicode(console) else "OK"
+
+
 class RichReporter:
     """An :data:`~omniaudio.core.events.EventCallback` that draws progress bars."""
 
@@ -25,7 +34,7 @@ class RichReporter:
         self._console = console
         self._enabled = enabled
         self._convert = Progress(
-            SpinnerColumn(),
+            SpinnerColumn("dots" if supports_unicode(console) else "line"),
             TextColumn("[bold]{task.description}"),
             BarColumn(),
             TextColumn("{task.percentage:>5.1f}%"),
