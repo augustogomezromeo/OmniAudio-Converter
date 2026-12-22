@@ -50,6 +50,10 @@ jobs:
           - { os: ubuntu-latest, python: "3.12" }
           - { os: ubuntu-latest, python: "3.13" }
           - { os: ubuntu-latest, python: "3.14" }
+    env:
+      # Integration tests must not be skipped in CI.
+      OMNIAUDIO_REQUIRE_FFMPEG: "1"
+      OMNIAUDIO_HOME: ${{ runner.temp }}/omniaudio-home
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -60,6 +64,26 @@ jobs:
 
       - name: Install dependencies
         run: uv sync --locked
+
+      # Linux/Windows: exercise the managed (LGPL) FFmpeg download, cached per pinned build.
+      - name: Cache managed FFmpeg
+        if: runner.os != 'macOS'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/omniaudio-home
+          key: ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/omniaudio/core/ffmpeg_locator.py') }}
+
+      - name: Install managed FFmpeg
+        if: runner.os != 'macOS'
+        run: uv run omniaudio ffmpeg install
+
+      # macOS has no managed build yet (planned for the release phase): use Homebrew's.
+      - name: Install FFmpeg (Homebrew)
+        if: runner.os == 'macOS'
+        run: command -v ffmpeg || brew install ffmpeg
+
+      - name: Show FFmpeg
+        run: uv run omniaudio ffmpeg info
 
       - name: Run tests
         run: uv run pytest --cov --cov-report=term-missing
