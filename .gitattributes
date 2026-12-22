@@ -1,0 +1,22 @@
+# Normalize line endings so Windows checkouts don't break formatting checks.
+* text=auto eol=lf
+
+# Windows scripts keep CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary media fixtures.
+*.mp3 binary
+*.m4a binary
+*.m4b binary
+*.aac binary
+*.opus binary
+*.ogg binary
+*.flac binary
+*.wav binary
+*.mp4 binary
+*.webm binary
+*.png binary
+*.jpg binary
+*.ico binary

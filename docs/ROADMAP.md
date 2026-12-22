@@ -9,12 +9,13 @@ Each phase is delivered through one or more short-lived branches, merged into `m
 - [x] This roadmap
 
 ## Phase 1 — Project scaffold · `chore/scaffold`
-- [ ] `pyproject.toml` managed with **uv** (Python ≥ 3.11), `src/` layout, `omniaudio` console entry point
-- [ ] Tooling: **ruff** (lint + format), **mypy** (strict), **pytest** (+ coverage)
-- [ ] `pre-commit` hooks
-- [ ] GitHub Actions CI: lint + type-check + tests on `ubuntu`, `windows`, `macos` × Python 3.11–3.13
-- [ ] `omniaudio --version` / `--help` working
-- [ ] Branch protection on `main` (require PR + green CI)
+- [x] `pyproject.toml` managed with **uv** (Python ≥ 3.11), `src/` layout, `omniaudio` console entry point, `uv.lock` committed
+- [x] Tooling: **ruff** (lint + format), **mypy** (strict), **pytest** (+ coverage)
+- [x] `pre-commit` hooks
+- [x] GitHub Actions CI: lint + type-check on Linux; tests on `ubuntu`, `windows`, `macos` with Python 3.11 and 3.15, plus 3.12–3.14 on Linux; one aggregate `CI OK` check
+- [x] `omniaudio --version` / `--help` working (also `python -m omniaudio`)
+- [x] Architecture test: `omniaudio.core` never imports CLI/GUI code
+- [ ] Branch protection on `main` (require PR + green `CI OK`)
 
 ## Phase 2 — Local file conversion · `feat/local-conversion`
 - [ ] `core/formats.py`: registry of formats → codec, container, valid bitrate / sample-rate ranges, lossless flag
