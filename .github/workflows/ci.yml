@@ -50,7 +50,15 @@ jobs:
           - { os: ubuntu-latest, python: "3.12" }
           - { os: ubuntu-latest, python: "3.13" }
           - { os: ubuntu-latest, python: "3.14" }
+    env:
+      # Integration tests must not be skipped in CI.
+      OMNIAUDIO_REQUIRE_FFMPEG: "1"
     steps:
+      # The runner context is not available in job-level env, so export it here.
+      - name: Set OmniAudio data dir
+        shell: bash
+        run: echo "OMNIAUDIO_HOME=${{ runner.temp }}/omniaudio-home" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -60,6 +68,27 @@ jobs:
 
       - name: Install dependencies
         run: uv sync --locked
+
+      # Linux/Windows: exercise the managed (LGPL) FFmpeg download, cached per pinned build.
+      - name: Cache managed FFmpeg
+        if: runner.os != 'macOS'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/omniaudio-home
+          key: ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/omniaudio/core/ffmpeg_locator.py') }}
+
+      - name: Install managed FFmpeg
+        if: runner.os != 'macOS'
+        run: uv run omniaudio ffmpeg install
+
+      # macOS has no managed build yet (planned for the release phase). Homebrew's plain
+      # `ffmpeg` lacks Vorbis/SoX; `ffmpeg-full` (keg-only) has them and OmniAudio finds it.
+      - name: Install FFmpeg (Homebrew ffmpeg-full)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg-full
+
+      - name: Show FFmpeg
+        run: uv run omniaudio ffmpeg info
 
       - name: Run tests
         run: uv run pytest --cov --cov-report=term-missing

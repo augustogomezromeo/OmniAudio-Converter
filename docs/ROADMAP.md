@@ -15,18 +15,20 @@ Each phase is delivered through one or more short-lived branches, merged into `m
 - [x] GitHub Actions CI: lint + type-check on Linux; tests on `ubuntu`, `windows`, `macos` with Python 3.11 and 3.15, plus 3.12–3.14 on Linux; one aggregate `CI OK` check
 - [x] `omniaudio --version` / `--help` working (also `python -m omniaudio`)
 - [x] Architecture test: `omniaudio.core` never imports CLI/GUI code
-- [ ] Branch protection on `main` (require PR + green `CI OK`)
+- [x] Branch protection on `main` (require PR + green `CI OK`, squash merges only)
 
 ## Phase 2 — Local file conversion · `feat/local-conversion`
-- [ ] `core/formats.py`: registry of formats → codec, container, valid bitrate / sample-rate ranges, lossless flag
-- [ ] `core/ffmpeg_locator.py`: resolution order `OMNIAUDIO_FFMPEG` env → bundled binary → user cache (download of pinned **LGPL** build, checksum-verified) → system `PATH`
-- [ ] `core/probe.py`: ffprobe wrapper (codec, duration, sample rate, chapters, tags)
-- [ ] `core/transcode.py`: build FFmpeg command; progress via `-progress pipe:1`; cancellation
-- [ ] Copy without re-encoding (`-c:a copy`) when the source codec matches the target and the settings are unchanged
-- [ ] Validation and helpful errors for invalid bitrate/Hz combos
-- [ ] `core/events.py`: progress/event callbacks shared by CLI and GUI
-- [ ] CLI: `omniaudio convert <file>`, `omniaudio formats`, Rich progress bar
-- [ ] Tests with small generated fixtures (FFmpeg `sine` source)
+- [x] `core/formats.py`: registry of formats → codec, encoder, muxer, valid bitrate / sample-rate / bit-depth values (MP3 bitrates depend on the sample rate)
+- [x] `core/ffmpeg_locator.py`: resolution order `OMNIAUDIO_FFMPEG` env → bundled binary → managed build in the user data dir → automatic download → system `PATH`
+- [x] Managed **LGPL** build (BtbN, pinned month-end autobuild, SHA-256 verified, only `ffmpeg`/`ffprobe`/license extracted) for Linux and Windows (x64, arm64)
+- [x] `core/probe.py`: ffprobe wrapper (codec, duration, sample rate, bit depth, chapters, tags, cover vs real video)
+- [x] `core/planner.py`: validation with suggestions, defaults, copy-or-encode decision (pure, unit-tested)
+- [x] `core/transcode.py`: FFmpeg command builder, progress via `-progress pipe:1`, cancellation, SoX resampler when available
+- [x] Copy without re-encoding (`-c:a copy`) when the source codec matches the target and nothing changes
+- [x] Atomic output: written to `*.part` and renamed when complete, removed on failure/cancel
+- [x] `core/events.py`: progress events + `CancelToken`, shared by CLI and GUI
+- [x] CLI: `omniaudio convert <file>`, `omniaudio formats`, `omniaudio ffmpeg info|install`, Rich progress bars, Ctrl+C → exit 130
+- [x] Tests: unit tests + integration tests with generated audio (FFmpeg `sine`/`lavfi`), required in CI on all OSes
 
 ## Phase 3 — YouTube input · `feat/youtube-source`
 - [ ] `core/youtube.py`: yt-dlp used as a library, `bestaudio` only
@@ -42,6 +44,7 @@ Each phase is delivered through one or more short-lived branches, merged into `m
 - [ ] `--chapters split`: one file per chapter, numbered and tagged
 - [ ] `--start` / `--end`: trim locally, and download only that range for YouTube (`download_ranges`)
 - [ ] `--normalize`: single-pass `loudnorm` by default, `--normalize=two-pass` option
+- [ ] Bitrate modes: MP3 VBR (`-q:a`), constant bitrate for Opus/Vorbis
 
 ## Phase 5 — Performance · `perf/parallel-encode`
 - [ ] Benchmark suite (short, 1 h, 15 h inputs; per format)
@@ -58,6 +61,8 @@ Each phase is delivered through one or more short-lived branches, merged into `m
 - [ ] Entry point `omniaudio gui` (and its own executable in phase 7)
 
 ## Phase 7 — Packaging & release · `chore/release`
+- [ ] macOS managed FFmpeg: build our own LGPL `ffmpeg`/`ffprobe` (arm64 + x64) in CI, since no trusted prebuilt LGPL macOS build exists
+- [ ] Bump the pinned BtbN build (month-end builds are kept ~2 years upstream)
 - [ ] PyInstaller builds for Linux, Windows, macOS in GitHub Actions, with FFmpeg (LGPL) bundled
 - [ ] Third-party license notices included in the bundles
 - [ ] Publish to PyPI (trusted publishing from GitHub Actions)

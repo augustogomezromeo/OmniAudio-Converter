@@ -10,7 +10,7 @@ Open-source tool to convert YouTube links or local media files into custom audio
 ![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey)
 
 > [!WARNING]
-> **Work in progress.** Nothing is released yet. The commands and options below show the planned interface and may change. See the [roadmap](docs/ROADMAP.md).
+> **Work in progress.** Converting **local files** works today (install from source, see below). YouTube links, chapters, trimming, normalization and the desktop app are still in development. Options marked *planned* may change. See the [roadmap](docs/ROADMAP.md).
 
 ---
 
@@ -23,7 +23,7 @@ Open-source tool to convert YouTube links or local media files into custom audio
 - **Chapters:** YouTube chapters (or chapters in a local file) are embedded as M4B/M4A chapter markers, or the output is split into one file per chapter.
 - **Trimming:** convert only a time range (`--start` / `--end`). For YouTube, only that range is downloaded.
 - **Loudness normalization:** optional EBU R128 normalization with FFmpeg `loudnorm`.
-- **FFmpeg included:** no manual install needed. A system FFmpeg can still be used.
+- **FFmpeg included:** downloaded automatically the first time (see [FFmpeg](#ffmpeg)). A system FFmpeg can still be used.
 - **CLI first, desktop GUI next:** a command-line tool now, and a native desktop app (Qt) built on the same core later.
 - **Runs locally:** your files never leave your computer. There is no server.
 
@@ -31,64 +31,91 @@ Open-source tool to convert YouTube links or local media files into custom audio
 
 | Format | Codec | Bitrate | Sample rates | Notes |
 |---|---|---|---|---|
-| `mp3` | MP3 (LAME) | 32–320 kbps (CBR) or VBR | 8 000–48 000 Hz | Most compatible |
-| `m4a` | AAC-LC | 32–512 kbps | 8 000–96 000 Hz | Remuxed without re-encoding when the source is already AAC |
-| `m4b` | AAC-LC | 32–512 kbps | 8 000–96 000 Hz | Audiobook container with chapter markers |
-| `aac` | AAC-LC (ADTS) | 32–512 kbps | 8 000–96 000 Hz | Raw AAC stream |
-| `opus` | Opus | 6–510 kbps | 48 000 Hz (Opus always works at 48 kHz internally) | Best quality per kbps |
-| `ogg` | Vorbis | ~45–500 kbps (quality based) | 8 000–192 000 Hz | |
-| `flac` | FLAC | Lossless | 8 000–192 000 Hz | 16/24-bit |
-| `wav` | PCM | Lossless (uncompressed) | 8 000–192 000 Hz | 16/24/32-bit |
+| `mp3` | MP3 (LAME) | 32–320 kbps in fixed steps (8–160 below 32 kHz) | 8 000–48 000 Hz | Most compatible. Constant bitrate |
+| `m4a` | AAC-LC | 16–512 kbps | 8 000–96 000 Hz | Copied without re-encoding when the source is already AAC |
+| `m4b` | AAC-LC | 16–512 kbps | 8 000–96 000 Hz | Audiobook container. Copied without re-encoding when the source is already AAC |
+| `aac` | AAC-LC (ADTS) | 16–512 kbps | 8 000–96 000 Hz | Raw AAC stream |
+| `opus` | Opus | 6–510 kbps (VBR target) | 8 000–48 000 Hz | Best quality per kbps. Opus works at 48 kHz internally |
+| `ogg` | Vorbis | 32–500 kbps (VBR target) | 8 000–192 000 Hz | |
+| `flac` | FLAC | Lossless | 8 000–192 000 Hz | 16 or 24-bit |
+| `wav` | PCM | Lossless (uncompressed) | 8 000–192 000 Hz | 16 or 24-bit |
 
-The tool checks your bitrate and sample rate against what the codec supports, and suggests the closest valid value if needed.
+The tool checks your bitrate, sample rate and bit depth against what the codec supports and, when a value is not valid, suggests the closest one. `omniaudio formats` prints this table.
+
+**Defaults:** without `-b`/`-r`, OmniAudio keeps the source sample rate when the format allows it (otherwise it picks the closest valid one) and uses a sensible default bitrate. When the source codec already matches the target and nothing changes, the audio is **copied without re-encoding**: no quality loss, and it takes seconds even for very long files. Use `--no-copy` to always re-encode.
 
 ## Installation
 
-> Not available yet. These are the planned ways to install it.
+Not on PyPI yet. Until the first release you can install the current version from GitHub (needs Python 3.11+ and [uv](https://docs.astral.sh/uv/) or [pipx](https://pipx.pypa.io/)):
 
 ```bash
-# As an isolated command-line tool (Python 3.11+)
-pipx install omniaudio-converter
+uv tool install git+https://github.com/augustogomezromeo/OmniAudio-Converter
 # or
-uv tool install omniaudio-converter
+pipx install git+https://github.com/augustogomezromeo/OmniAudio-Converter
 ```
 
-Standalone executables for **Linux, Windows and macOS** (with FFmpeg bundled, no Python needed) will be published on the [Releases](https://github.com/augustogomezromeo/OmniAudio-Converter/releases) page.
+Planned: `pipx install omniaudio-converter` from PyPI, and standalone executables for **Linux, Windows and macOS** (FFmpeg bundled, no Python needed) on the [Releases](https://github.com/augustogomezromeo/OmniAudio-Converter/releases) page.
 
 ## Usage
 
-> Planned interface, subject to change.
-
 ```bash
-# YouTube → MP3, 192 kbps, 44.1 kHz
-omniaudio convert "https://www.youtube.com/watch?v=VIDEO_ID" -f mp3 -b 192k -r 44100
+# Local file → MP3, 192 kbps, 44.1 kHz
+omniaudio convert ./lecture.mkv -f mp3 -b 192k -r 44100
 
-# 15-hour video → M4B audiobook with chapters (no re-encoding if the source is already AAC)
-omniaudio convert "https://youtu.be/VIDEO_ID" -f m4b --chapters embed
+# AAC file → M4B audiobook (copied without re-encoding: takes seconds)
+omniaudio convert ./talk.m4a -f m4b
 
-# One file per chapter
-omniaudio convert "https://youtu.be/VIDEO_ID" -f mp3 -b 128k --chapters split
+# FLAC → Opus 96 kbps (Opus always uses 48 kHz)
+omniaudio convert ./album-track.flac -f opus -b 96k
 
-# Local file → Opus 96 kbps, only from 00:10:00 to 01:00:00, normalized
-omniaudio convert ./lecture.mkv -f opus -b 96k --start 00:10:00 --end 01:00:00 --normalize
-
-# Choose the output folder and file name
-omniaudio convert ./input.wav -f flac -o ./music/ --name "My Track"
+# 24-bit WAV, into another folder and with a custom name
+omniaudio convert ./input.flac -f wav --bit-depth 24 -o ./music/ --name "My Track"
 
 # List formats and their valid ranges
 omniaudio formats
 ```
 
+Planned for the next phases:
+
+```bash
+# YouTube → MP3
+omniaudio convert "https://www.youtube.com/watch?v=VIDEO_ID" -f mp3 -b 192k
+
+# 15-hour video → M4B audiobook with chapters
+omniaudio convert "https://youtu.be/VIDEO_ID" -f m4b --chapters embed
+
+# One file per chapter, only from 00:10:00 to 01:00:00, normalized
+omniaudio convert "https://youtu.be/VIDEO_ID" -f mp3 --chapters split --start 00:10:00 --end 01:00:00 --normalize
+```
+
 | Option | Description |
 |---|---|
-| `-f, --format` | Output format (`mp3`, `m4a`, `m4b`, `aac`, `opus`, `ogg`, `flac`, `wav`) |
-| `-b, --bitrate` | Target bitrate, for example `128k` or `320k` (lossy formats only) |
-| `-r, --sample-rate` | Output sample rate in Hz, for example `44100` or `48000` |
-| `--chapters` | `embed`, `split` or `none` |
-| `--start`, `--end` | Trim range (`HH:MM:SS` or seconds) |
-| `--normalize` | Loudness normalization (EBU R128) |
-| `--no-metadata`, `--no-cover` | Turn off tag or cover embedding |
-| `-o, --output` | Output directory |
+| `-f, --format` | Output format: `mp3`, `m4a`, `m4b`, `aac`, `opus`, `ogg`, `flac`, `wav` (default `mp3`) |
+| `-b, --bitrate` | Bitrate for lossy formats, for example `128k` or `320k` |
+| `-r, --sample-rate` | Sample rate, for example `44100`, `48000` or `44.1k` |
+| `--bit-depth` | Bit depth for `flac`/`wav`: `16` or `24` |
+| `-o, --output` | Output folder (default: next to the input) |
+| `--name` | Output file name (default: the input's name) |
+| `--no-copy` | Always re-encode, even when copying would be possible |
+| `-y, --overwrite` | Replace the output file if it exists |
+| `-q, --quiet` | Hide the progress bar |
+| `--chapters` *(planned)* | `embed`, `split` or `none` |
+| `--start`, `--end` *(planned)* | Trim range (`HH:MM:SS` or seconds) |
+| `--normalize` *(planned)* | Loudness normalization (EBU R128) |
+| `--no-metadata`, `--no-cover` *(planned)* | Turn off tag or cover embedding |
+
+The output file only appears once it is complete: if a conversion fails or you press Ctrl+C, no half-written file is left behind. Tags (title, artist…) from the source are kept.
+
+## FFmpeg
+
+OmniAudio needs FFmpeg and finds it in this order:
+
+1. The `OMNIAUDIO_FFMPEG` environment variable (path to an `ffmpeg` binary; `ffprobe` is expected next to it, or set `OMNIAUDIO_FFPROBE`).
+2. The copy bundled in the standalone executables (planned).
+3. The **managed build** OmniAudio downloads to your user data folder. On **Linux and Windows** it is downloaded automatically the first time you convert something (about 60 MB on Linux, 180 MB on Windows), or on demand with `omniaudio ffmpeg install`. It is a pinned [BtbN](https://github.com/BtbN/FFmpeg-Builds) LGPL build, checked against its SHA-256 checksum.
+4. `ffmpeg` on your `PATH`. On **macOS** this is the option for now: run `brew install ffmpeg-full` (OmniAudio finds it automatically). Homebrew's plain `ffmpeg` formula works too, but it has no Vorbis encoder, so `ogg` output won't be available.
+
+`omniaudio ffmpeg info` shows which FFmpeg is used and whether it has every encoder needed.
 
 ## Performance
 
@@ -174,5 +201,5 @@ Use this tool only for content you own or have permission to download, and follo
 [MIT](LICENSE) © 2026 Augusto Gomez Romeo.
 
 Bundled third-party software keeps its own license:
-- **FFmpeg** comes as an **LGPL** build. Its source and license are available at [ffmpeg.org](https://ffmpeg.org/legal.html).
+- **FFmpeg** is used as a separate program, never linked into OmniAudio. The managed build is an **LGPL v3** build by [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds); its license file is installed next to it. FFmpeg's source code is available at [ffmpeg.org](https://ffmpeg.org/legal.html).
 - **yt-dlp** is released under the [Unlicense](https://github.com/yt-dlp/yt-dlp/blob/master/LICENSE).

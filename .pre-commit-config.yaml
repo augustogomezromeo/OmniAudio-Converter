@@ -28,3 +28,8 @@ repos:
         language: system
         types: [python]
         pass_filenames: false
+      - id: actionlint
+        name: actionlint (GitHub workflows)
+        entry: uvx --from actionlint-py actionlint
+        language: system
+        files: ^\.github/workflows/
